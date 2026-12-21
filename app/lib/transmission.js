@@ -26,15 +26,19 @@ function start() {
   const settingsFile = path.join(CONF, 'settings.json');
   let s = {};
   try { s = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch { /* first start */ }
-  fs.writeFileSync(settingsFile, JSON.stringify({ ...s, umask: 0, 'rpc-host-whitelist-enabled': false, 'rename-partial-files': true }, null, 2));
+  // No UPnP/NAT-PMP (most home gateways, T-Mobile's included, don't answer it, and asking
+  // again every few seconds fills the log): forward the peer port on the router instead.
+  // message-level 2: only errors in the log.
+  fs.writeFileSync(settingsFile, JSON.stringify({ ...s, umask: 0, 'rpc-host-whitelist-enabled': false, 'rename-partial-files': true, 'port-forwarding-enabled': false, 'message-level': 2 }, null, 2));
   const args = ['-f', '-g', CONF, '-r', '127.0.0.1', '-p', String(config.RPC_PORT), '-T', '-a', '127.0.0.1',
-    '-w', config.DOWNLOAD_DIR, '--incomplete-dir', path.join(config.DOWNLOAD_DIR, '.incomplete'), '-P', String(config.PEER_PORT), '-m'];
+    '-w', config.DOWNLOAD_DIR, '--incomplete-dir', path.join(config.DOWNLOAD_DIR, '.incomplete'), '-P', String(config.PEER_PORT), '-M'];
   try {
     child = spawn('transmission-daemon', args, { stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (e) { state.error = `Transmission couldn't start: ${e.message}`; return; }
   state.startedAt = Date.now();
   child.on('error', (e) => { state.running = false; state.error = e.code === 'ENOENT' ? 'Transmission isn\u2019t installed in the container (it installs when the app starts: is the internet working?).' : e.message; });
-  const log = (d) => { const t = String(d).trim(); if (t) console.log('transmission:', t.slice(0, 300)); };
+  // Errors and warnings only (Transmission marks each line with its level).
+  const log = (d) => String(d).split('\n').forEach((l) => { const t = l.trim(); if (t && !/\]\s+(inf|dbg|trc)\s/.test(t)) console.log('transmission:', t.slice(0, 300)); });
   child.stdout.on('data', log);
   child.stderr.on('data', log);
   child.on('exit', (code) => {
