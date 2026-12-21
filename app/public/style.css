@@ -1,0 +1,22 @@
+/* ===========================================================================
+   style.css — Torrents' own additions (codename Delaford) to the shared
+   Classic Live theme (classic.css). Names start with "dt-".
+   =========================================================================== */
+.dt-inline { display: inline; }
+.dt-wide { display: flex; gap: 8px; align-items: center; }
+.dt-wide .cl-input { flex: 1; min-width: 0; }
+.dt-or { margin: 8px 0; }
+.dt-table td { vertical-align: middle; }
+.dt-name { min-width: 260px; }
+.dt-bar { height: 7px; background: #e3ebf5; border-radius: 4px; overflow: hidden; margin: 4px 0 3px; max-width: 520px; }
+.dt-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6cb5ea, #1f6fb2); }
+.dt-bar.ok i { background: linear-gradient(90deg, #7fcf6f, #3a8f2a); }
+.dt-bar.bad i { background: #d9534f; }
+.dt-state.ok { color: #2f7d1f; }
+.dt-state.run { color: #1f5f9e; }
+.dt-state.bad { color: #b0281c; }
+.dt-facts th { text-align: left; font-weight: normal; color: #5b6b80; padding: 2px 14px 2px 0; vertical-align: top; }
+.dt-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.dt-num { width: 100px; }
+.dt-check { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0; }
+.num { text-align: right; }

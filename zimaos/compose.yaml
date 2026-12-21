@@ -1,0 +1,81 @@
+# =============================================================================
+# Torrents (codename Delaford) for ZimaOS / CasaOS.
+# In the dashboard: App Store › Custom install (the "+" button) › Import, paste
+# this file, Install. The app downloads its own code from GitHub the first
+# time it starts, and Transmission (the download engine) from Alpine Linux.
+#   Finished downloads:   /DATA/Downloads
+#   Settings, sign-ins:   /DATA/AppData/delaford/data
+# Open it from the dashboard tile, or http://<server>:8098
+# Other computers reach it on port 51414 (TCP and UDP); forwarding that port
+# on the router helps, but isn't needed.
+# =============================================================================
+name: delaford
+services:
+  delaford:
+    container_name: delaford-torrents
+    image: node:22-alpine
+    working_dir: /app
+    restart: unless-stopped
+    # Install Transmission and (or update) the app code from the GitHub release, then start it.
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -e
+        apk add --no-cache transmission-daemon >/dev/null
+        # The version to install. Written out in full on each line below, because ZimaOS
+        # expands "$" variables in this command a second time, which would blank them.
+        # Installed when the app has no version or an older one: a newer release
+        # installed from the app's Updates page is kept.
+        if [ ! -s /app/VERSION ] || node -e 'const c=require("fs").readFileSync("/app/VERSION","utf8").trim().split(/[.-]/).map(Number),w=[1,0,0];for(let i=0;i<3;i++){if((c[i]||0)!==w[i])process.exit((c[i]||0)<w[i]?0:1)}process.exit(1)'; then
+          echo "Installing Torrents 1.0.0"
+          rm -rf /tmp/dt && mkdir -p /tmp/dt
+          wget -qO- "https://github.com/Dalexen/delaford-torrents/archive/refs/tags/v1.0.0.tar.gz" | tar xz -C /tmp/dt
+          rm -rf /app/* && cp -r /tmp/dt/*/app/. /app/ && echo "1.0.0" > /app/VERSION
+        fi
+        exec node server.js
+    ports:
+      - target: 8098              # the pages
+        published: "8098"
+        protocol: tcp
+      - target: 51414             # other computers (TCP)
+        published: "51414"
+        protocol: tcp
+      - target: 51414             # other computers (UDP)
+        published: "51414"
+        protocol: udp
+    environment:
+      TZ: UTC
+      # Sign in with WebMail accounts (e.g. http://192.168.1.20:8085); empty = Torrents' own admin password.
+      WEBMAIL_URL: ""
+      # The Accounts app's address (e.g. http://192.168.1.20:8094). Empty: found by itself on this server.
+      ACCOUNTS_URL: ""
+    volumes:
+      - type: bind
+        source: /DATA/AppData/delaford/app
+        target: /app
+      - type: bind
+        source: /DATA/AppData/delaford/data
+        target: /data
+      - type: bind
+        source: /DATA/Downloads
+        target: /downloads
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: delaford
+  author: Delaford Torrents contributors
+  developer: Delaford Torrents contributors
+  category: Downloader
+  title:
+    en_us: Torrents
+  tagline:
+    en_us: Downloads that finish on the server
+  description:
+    en_us: A torrent client for your home server. Add magnet links or .torrent files from any browser, follow progress, and download finished files. Sign in with your home account.
+  icon: https://raw.githubusercontent.com/Dalexen/delaford-torrents/main/app/public/icon.svg
+  scheme: http
+  port_map: "8098"
+  index: /
